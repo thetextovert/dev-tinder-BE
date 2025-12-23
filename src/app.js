@@ -1,28 +1,78 @@
 import express from "express";
-const app = express(); 
+const app = express();
 const port = 3000;
 import { connectDB } from "./config/database.js";
 import { User } from "./model/user.js"; //imported user model
 
+app.use(express.json()); //middleware to parse JSON request bodies
+//API to register a user
 app.post("/api/signup", async (req, res) => {
-    const user=new User ({
-        firstName: "virat",
-        lastName: "Kohli",
-        emailId: "VK@example.com",
-        age: 35,
-        gender: "Male",
-        password: "password23"
-    }); 
-   await user.save()
+  //creating an instance of user model
+  const user = new User(req.body); //this will be added  as a document in the user collection---dynamic API created
+  await user
+    .save()
     .then(() => {
-        res.status(201).send("User registered successfully");
+      res.status(201).send("User registered successfully");
     })
     .catch((error) => {
-        res.status(500).send("Error registering user: " + error.message);
+      res.status(500).send("Error registering user: " + error.message);
     });
 });
-
-
+//API to fetch user details based on emailId
+app.get("/api/user", async (req, res) => {
+  const mailId = req.body.emailId;
+  try {
+    await User.find({ emailId: mailId }).then((user) => {
+      if (!user) {
+        return res.status(404).send("User not found");
+      }
+      res.status(200).send(user);
+    });
+  } catch (error) {
+    res.status(500).send("Error fetching user: " + error.message);
+  }
+});
+//API to fetch all users for feed
+app.get("/api/feed", async (req, res) => {
+  try {
+    await User.find({}).then((user) => {
+      if (!user) {
+        return res.status(404).send("User not found");
+      }
+      res.status(200).send(user);
+    });
+  } catch (error) {
+    res.status(500).send("Error fetching user: " + error.message);
+  }
+});
+//API to update user details
+app.patch("/api/updateuser", async (req, res) => {
+  const userId = req.body._id;
+  try {
+    const updatedUser = await User.findByIdAndUpdate(userId, req.body, {
+      new: true,
+    });
+    if (!updatedUser) {
+      return res.status(404).send("User not found");
+    }
+    res.status(200).send(`user updated successfully ${updatedUser}`);
+  } catch (error) {
+    res.status(500).send("Error updating user: " + error.message);
+  }
+});
+app.delete("/api/deleteuser", async (req, res) => {
+    const userId = req.body._id;
+    try {
+      const deletedUser = await User.findByIdAndDelete(userId); 
+        if (!deletedUser) {
+          return res.status(404).send("User not found");
+        }
+        res.status(200).send(`user deleted successfully ${deletedUser}`);
+      } catch (error) {
+        res.status(500).send("Error deleting user: " + error.message);
+      }
+    });
+// Connect to the database and start the server
 connectDB()
   .then(() => {
     console.log("Database connection established");
