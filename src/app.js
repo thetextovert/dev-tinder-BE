@@ -46,7 +46,7 @@ app.get("/api/feed", async (req, res) => {
   }
 });
 //API to update user details
-app.patch("/api/updateuser", async (req, res) => {
+app.patch("/api/user", async (req, res) => {
   const userId = req.body._id;
   try {
     const updatedUser = await User.findByIdAndUpdate(userId, req.body, {
@@ -60,7 +60,8 @@ app.patch("/api/updateuser", async (req, res) => {
     res.status(500).send("Error updating user: " + error.message);
   }
 });
-app.delete("/api/deleteuser", async (req, res) => {
+//API to delete user
+app.delete("/api/user", async (req, res) => {
     const userId = req.body._id;
     try {
       const deletedUser = await User.findByIdAndDelete(userId); 
