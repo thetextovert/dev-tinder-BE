@@ -3,20 +3,27 @@ const app = express();
 const port = 3000;
 import { connectDB } from "./config/database.js";
 import { User } from "./model/user.js"; //imported user model
+import { validateSignupData } from "./utils/validation.js";
+import bcrypt from "bcrypt";
 
 app.use(express.json()); //middleware to parse JSON request bodies
 //API to register a user
 app.post("/api/signup", async (req, res) => {
   //creating an instance of user model
-  const user = new User(req.body); //this will be added  as a document in the user collection---dynamic API created
-  await user
-    .save()
-    .then(() => {
+  try {
+    const user = new User(req?.body); //this will be added  as a document in the user collection---dynamic API created
+    const validation = validateSignupData(req?.body);
+    if (!validation.isValid) {
+      return res.status(400).send(validation.errors);
+    }
+    const passwordHash = await bcrypt.hash(user?.password, 10);
+    user.password = passwordHash;
+    await user.save().then(() => {
       res.status(201).send("User registered successfully");
-    })
-    .catch((error) => {
-      res.status(500).send("Error registering user: " + error.message);
     });
+  } catch (error) {
+    res.status(500).send("Error registering user: " + error.message);
+  }
 });
 //API to fetch user details based on emailId
 app.get("/api/user", async (req, res) => {
@@ -62,17 +69,17 @@ app.patch("/api/user", async (req, res) => {
 });
 //API to delete user
 app.delete("/api/user", async (req, res) => {
-    const userId = req.body._id;
-    try {
-      const deletedUser = await User.findByIdAndDelete(userId); 
-        if (!deletedUser) {
-          return res.status(404).send("User not found");
-        }
-        res.status(200).send(`user deleted successfully ${deletedUser}`);
-      } catch (error) {
-        res.status(500).send("Error deleting user: " + error.message);
-      }
-    });
+  const userId = req.body._id;
+  try {
+    const deletedUser = await User.findByIdAndDelete(userId);
+    if (!deletedUser) {
+      return res.status(404).send("User not found");
+    }
+    res.status(200).send(`user deleted successfully ${deletedUser}`);
+  } catch (error) {
+    res.status(500).send("Error deleting user: " + error.message);
+  }
+});
 // Connect to the database and start the server
 connectDB()
   .then(() => {
