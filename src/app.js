@@ -18,11 +18,38 @@ app.post("/api/signup", async (req, res) => {
     }
     const passwordHash = await bcrypt.hash(user?.password, 10);
     user.password = passwordHash;
+    user.emailId = String(user.emailId).trim().toLowerCase();
     await user.save().then(() => {
       res.status(201).send("User registered successfully");
     });
   } catch (error) {
     res.status(500).send("Error registering user: " + error.message);
+  }
+});
+//API to logiun a user
+app.post("/api/login", async (req, res) => {
+  try {
+    const { emailId, password } = req.body;
+    // Basic presence check
+    if (!emailId || !password) {
+      return res.status(400).send("emailId and password are required");
+    }
+    // normalize the email to match how it's stored (schema uses lowercase + trim)
+    const normalizedEmail = String(emailId).trim().toLowerCase();
+    console.log("Login attempt for:", normalizedEmail);
+    const user = await User.findOne({ emailId: normalizedEmail });
+    if (user) {
+      const isPasswordValid = await bcrypt.compare(password, user.password);
+      if (isPasswordValid) {
+        res.status(200).send("Login successful");
+      } else {
+        res.status(400).send("Invalid password");
+      }
+    } else {
+      res.status(400).send("User not found");
+    }
+  } catch (error) {
+    res.status(400).send("Error logging in user: " + error.message);
   }
 });
 //API to fetch user details based on emailId
