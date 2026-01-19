@@ -5,7 +5,10 @@ import { connectDB } from "./config/database.js";
 import { User } from "./model/user.js"; //imported user model
 import { validateSignupData } from "./utils/validation.js";
 import bcrypt from "bcrypt";
-
+import cookieParser from "cookie-parser";
+import jwt from "jsonwebtoken";
+import { userAuth } from "./middlewares/auth.js";
+app.use(cookieParser()); //middleware to parse cookies
 app.use(express.json()); //middleware to parse JSON request bodies
 //API to register a user
 app.post("/api/signup", async (req, res) => {
@@ -39,8 +42,10 @@ app.post("/api/login", async (req, res) => {
     console.log("Login attempt for:", normalizedEmail);
     const user = await User.findOne({ emailId: normalizedEmail });
     if (user) {
-      const isPasswordValid = await bcrypt.compare(password, user.password);
+      const isPasswordValid = await user.validatePassword(password);
       if (isPasswordValid) {
+        const token = await user.getJWT();
+        res.cookie("token", token);
         res.status(200).send("Login successful");
       } else {
         res.status(400).send("Invalid password");
@@ -50,6 +55,14 @@ app.post("/api/login", async (req, res) => {
     }
   } catch (error) {
     res.status(400).send("Error logging in user: " + error.message);
+  }
+});
+app.get("/api/profile", userAuth, async (req, res) => {
+  try {
+    const user = req.user;
+    res.status(200).send(user);
+  } catch (error) {
+    res.status(400).send("Error fetching profile: " + error.message);
   }
 });
 //API to fetch user details based on emailId
